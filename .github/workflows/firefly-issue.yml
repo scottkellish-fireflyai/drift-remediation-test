@@ -1,0 +1,23 @@
+name: Link Firefly PRs to an issue
+on:
+  pull_request:
+    types: [opened]
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  link:
+    if: github.event.pull_request.user.login == 'firefly-app[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open an issue and add "Closes #N" to the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          URL: ${{ github.event.pull_request.html_url }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          issue=$(gh issue create --repo "$REPO" --title "$TITLE" --body "Tracking issue for $URL")
+          printf '%s\n\nCloses #%s\n' "$BODY" "${issue##*/}" | gh pr edit "$PR" --repo "$REPO" --body-file -
